@@ -17,17 +17,32 @@ contained here.
    * - AU
      - https://www.airservicesaustralia.com/aip/aip.asp
      -
+   * - BE
+     - https://ops.skeyes.be/html/belgocontrol_static/eaip/eAIP_Main/html/index-en-GB.html
+     -
+   * - BR
+     - https://aisweb.decea.mil.br/
+     -
    * - CA
      - https://www.navcanada.ca/en/aeronautical-information/aip-canada.aspx
      -
    * - CN
      - https://www.eaipchina.cn/
      - Registration required
+   * - DK
+     - https://aim.naviair.dk/en/
+     -
    * - FM
      - https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dafd/
      - Airport/Facility Directory
+   * - FO
+     - https://aim.naviair.dk/en/
+     -
    * - GB
      - https://nats-uk.ead-it.com/cms-nats/opencms/en/Publications/AIP/
+     -
+   * - GL
+     - https://aim.naviair.dk/en/
      -
    * - GU
      - https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dafd/
@@ -44,6 +59,9 @@ contained here.
    * - KH
      - http://www.civilaviation.gov.kh/en/2014-04-07-07-52-5/aip-cambodia/aip-sup
      -
+   * - LU
+     - https://ops.skeyes.be/html/belgocontrol_static/eaip/eAIP_Main/html/index-en-GB.html
+     -
    * - MH
      - https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dafd/
      - Airport/Facility Directory
@@ -56,14 +74,20 @@ contained here.
    * - PR
      - https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dafd/
      - Airport/Facility Directory
+   * - PT
+     - https://ais.nav.pt/wp-content/uploads/AIS_Files/eAIP_Current/eAIP_Online/eAIP/html/index.html
+     -
    * - RO
      - https://www.aisro.ro/
-     - No direct link: navigate Publications -> AIP -> AD_x.xx_
+     - No direct link: navigate Publications -> AIP -> AD_x.xx
    * - PW
      - https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dafd/
      - Airport/Facility Directory
    * - RU
      - http://www.caiga.ru/products/?lang=en
+     -
+   * - SA
+     - https://www.sans.com.sa/services/services-aim
      -
    * - SG
      - https://aim-sg.caas.gov.sg/

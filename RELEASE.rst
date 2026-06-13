@@ -1,2 +1,4 @@
-* Added VEAY/AYJ, Maharishi Valmiki International Airport, Ayodhya, Uttar Pradesh, India. Contributed by `Vedant Modi
-  <https://github.com/thevedantmodi>`__ in issue `#35 <https://github.com/mborsetti/airportsdata/issues/35>`__).
+* Added the following 2 airports:
+
+  - BGQO/   , Qaqortoq Airport (scheduled to open on 16-Apr-2026), Qaqortoq, Kujalleq, GL.
+  - YSWS/WSI, Western Sydney Airport (under construction), Badgerys Creek, New South Wales, AU.

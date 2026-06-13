@@ -6,9 +6,11 @@
 
 [build-system]
 # Minimum requirements for the build system to execute.
-requires = ['setuptools']  # PEP 508 specifications.
+requires = ['setuptools'] # PEP 508 specifications.
+# requires = ['uv_build']
 # Setuptools specification
-build-backend = "setuptools.build_meta"
+build-backend = 'setuptools.build_meta'
+# build-backend = 'uv_build'
 
 
 [project]
@@ -19,26 +21,28 @@ description = """\
     Extensive database of location and timezone data for nearly every airport and landing strip in the world.\
     """
 readme = { file = 'README.rst', content-type = 'text/x-rst' }
-requires-python = '>=3.9'
-license = {file = 'LICENSE'}
-authors = [
-    {name = 'Mike Borsetti', email = 'mike+airportsdata@borsetti.com'},
-]
+requires-python = '>=3.10'
+license = 'MIT'
+license-files = ['LICENSE']
+authors = [{ name = 'Mike Borsetti', email = 'mike+airportsdata@borsetti.com' }]
 maintainers = [
-    {name = 'Mike Borsetti', email = 'mike+airportsdata@borsetti.com'},
+    { name = 'Mike Borsetti', email = 'mike+airportsdata@borsetti.com' },
 ]
 keywords = ['airports', 'aerodromes', 'ICAO', 'IATA']
 classifiers = [
     'Development Status :: 5 - Production/Stable',
-    'License :: OSI Approved :: MIT License',
+    'Intended Audience :: Developers',
+    'Natural Language :: English',
+    'Operating System :: OS Independent',
+    'Programming Language :: Python',
     'Programming Language :: Python :: 3',
-    'Programming Language :: Python :: 3.9',
+    'Programming Language :: Python :: 3 :: Only',
     'Programming Language :: Python :: 3.10',
     'Programming Language :: Python :: 3.11',
     'Programming Language :: Python :: 3.12',
-    'Operating System :: OS Independent',
-    'Topic :: Database',
-    'Intended Audience :: Developers',
+    'Programming Language :: Python :: 3.13',
+    'Programming Language :: Python :: Implementation :: CPython',
+    'Typing :: Typed',
 ]
 
 [project.urls]
@@ -47,6 +51,7 @@ Repository = 'https://github.com/mborsetti/airportsdata/'
 'Database (csv)' = 'https://github.com/mborsetti/airportsdata/blob/main/airportsdata/airports.csv'
 Changelog = 'https://github.com/mborsetti/airportsdata/blob/main/CHANGELOG.rst'
 Issues = 'https://github.com/mborsetti/airportsdata/issues'
+CI = 'https://github.com/mborsetti/airportsdata/actions'
 
 
 # -------------------------- setuptools --------------------------
@@ -54,34 +59,26 @@ Issues = 'https://github.com/mborsetti/airportsdata/issues'
 # See https://setuptools.pypa.io/en/latest/userguide/pyproject_config.html
 [tool.setuptools]
 packages = ['airportsdata']
-
-[tool.setuptools.dynamic]
-version = {attr = 'airportsdata.__version__'}
-dependencies = {file = 'requirements.txt'}
+include-package-data = false
 
 [tool.setuptools.package-data]
-'airportsdata' = ['py.typed']
+airportsdata = [
+    '__init__.py',
+    'airports.csv',
+    'iata_macs.csv',
+    'py.typed',
+    ]
 
-# -------------------------- black --------------------------
-# Uncompromising code formatting
-# Runs as part of pre-commit
-# Config file documentation
-# https://black.readthedocs.io/en/stable/usage_and_configuration/the_basics.html#configuration-via-a-file
-[tool.black]
-# What's in here overrides the command-line options shown by running $ black --help.
-line_length = 120
-target_version = ['py39']
-skip_string_normalization = true
-extend_exclude = '/(\.idea|\.pytest_cache|\__pycache__|\venv.*|\webchanges.egg-info)/'
-color = true
-
+[tool.setuptools.dynamic]
+version = { attr = 'airportsdata.__version__' }
+dependencies = { file = 'requirements.txt' }
 
 # -------------------------- coverage --------------------------
 # Runs in Github Actions (see .github/workflows/ci-cd.yaml) and in tox (see tox.ini).
 # Config file documentation at https://coverage.readthedocs.io/en/latest/config.html
 [tool.coverage.run]
 branch = true
-source = ['./']
+source = ['.']
 omit = [
     '.*/*',
     'build/*',
@@ -90,10 +87,11 @@ omit = [
     'htmlcov/*',
     'pip/*',
     'tests/*',
-    'airportsdata.egg-info/*'
+    'airportsdata.egg-info/*',
 ]
 relative_files = true
-command_line = '-m pytest -vv'
+command_line = '-m pytest -v'
+parallel = true
 
 [tool.coverage.report]
 # Regexes for lines to exclude from consideration
@@ -117,16 +115,166 @@ exclude_lines = [
     'except ImportError:',
 
     # Don't cover IDE code:
-    'if TYPE_CHECKING:'
+    'if TYPE_CHECKING:',
 ]
 # ignore_errors = true
 
 
 # -------------------------- pytest --------------------------
+# Testing framework
+# Config file documentation at https://docs.pytest.org/en/stable/reference/reference.html#ini-options-ref
 [tool.pytest.ini_options]
-# Disable below when running in PyCharm to enable breakpoints: https://github.com/pytest-dev/pytest-cov/issues/131
-# Adds pytest-cov functionality (see https://pytest-cov.readthedocs.io/en/latest/config.html)
-# addopts = --cov=./ --cov-report term --cov-report html --cov-report xml --cov-config=.coveragerc
-
+log_auto_indent = 2
 # Enable log display during test run (aka "live logging" https://docs.pytest.org/en/stable/logging.html#live-logs)
 log_cli = true
+minversion = '9.0.2'
+testpaths = ['tests']
+
+# Adds pytest-cov functionality (see https://pytest-cov.readthedocs.io/en/latest/config.html)
+# Note: --cov moved to .github/workflows/ci-cd.yaml and tox.ini due to interference with PyCharm breakpoints (see
+# https://github.com/pytest-dev/pytest-cov/issues/131) and to enable running tox --parallel
+# Instead of below, now runs with $ coverage run --parallel-mode
+# addopts = --cov=./ --cov-report=term --cov-report=html
+
+
+# -------------------------- ruff --------------------------
+[tool.ruff]
+# Config file documentation at https://docs.astral.sh/ruff/configuration/
+
+# By default, Ruff will discover files matching *.py, *.pyi, *.ipynb, or pyproject.toml.
+# Include additional files
+# include = []
+
+# Set the maximum line length.
+line-length = 120
+
+# Target Python version
+# target-version = "py311"  # Commented out to infer from [project] requires-python
+
+[tool.ruff.lint]
+# By default, Ruff enables Flake8's F rules, along with a subset of the E rules
+# Enable rules not enabled by default, and ignore specific rules.
+select = [
+    'S',   # flake8-bandit
+    'BLE', # flake8-blind-except
+    'B',   # flake8-bugbear
+    'A',   # flake8-builtin
+    'C4',  # flake8-comprehensions
+    'DTZ', # flake8-datetimez
+    # 'EM',   # flake8-errmsg
+    'FA',  # flake8-future-annotations
+    'INT', # flake8-gettext
+    'ISC', # flake8-implicit-str-concat
+    'LOG', # flake8-logging
+    # 'G',    # flake8-logging-format
+    'PIE', # flake8-pie
+    'PYI', # flake8-pyi
+    'PT',  # flake8-pytest-style
+    'Q',   # flake8-quotes
+    'RSE', # flake8-raise
+    'RET', # flake8-return
+    'SIM', # flake8-simplify
+    'TID', # flake8-tidy-imports
+    'TD',  # flake8-todos
+    'TC',  # flake8-type-checking
+    # 'ARG',  # flake8-unused-arguments
+    'PTH', # flake8-use-pathlib
+    # 'FLY',  # flynt 
+    'I',    # isort
+    'C90',  # mccabe 
+    'N',    # pep8-naming
+    'PERF', # Perflint
+    'E',    # pycodestyle errors
+    'W',    # pycodestyle warnings
+    # 'DOC',  # pydoclint
+    # 'D',    # pydocstyle
+    'F', # Pyflakes
+    # 'PL',   # Pylint
+    'FURB', # refurb 
+    'RUF',  # Ruff-specific rules
+    # 'TRY',  # tryceratops
+]
+
+ignore = [
+    'B904',   # Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None`
+    'S101',   # Use of `assert` detected
+    'DTZ001', # `datetime.datetime()` called without a `tzinfo` argument
+    'DTZ005', # `datetime.datetime.now()` called without a `tz` argument
+    'DTZ006', # `datetime.datetime.fromtimestamp()` called without a `tz` argument
+    'DTZ007', # Naive datetime constructed using `datetime.datetime.strptime()` without %z
+    'DTZ011', # `datetime.date.today()` used,
+    'RUF012', # Mutable class attributes should be annotated with `typing.ClassVar`
+    'SIM105', # Use contextlib.suppress({exception}) instead of try-except-pass
+    'SIM115', # Use a context manager for opening files
+    'TD002',  #	Missing author in TODO
+    'TD003',  # Missing issue link for this TODO
+]
+
+# Allow fix for all enabled rules (when `--fix`) is provided.
+fixable = ['ALL']
+unfixable = []
+
+# Allow unused variables when underscore-prefixed.
+dummy-variable-rgx = '^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$'
+
+# List of allowed 'confusable' Unicode characters to ignore when enforcing RUF001, RUF002, and RUF003.
+allowed-confusables = ['–', '‘', '’']
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = 'single'
+
+[tool.ruff.lint.mccabe]
+# Flag errors (`C901`) whenever the complexity level exceeds below.
+max-complexity = 30
+
+[tool.ruff.lint.per-file-ignores]
+'test_*' = [
+    'S101', # Use of `assert` detected
+]
+
+[tool.ruff.lint.pydoclint]
+# Skip docstrings which fit on a single line.
+ignore-one-line-docstrings = true
+
+[tool.ruff.lint.pydocstyle]
+convention = 'google'
+
+[tool.ruff.per-file-target-version]
+'.*.py' = 'py314'
+
+[tool.ruff.format]
+# Enable the formatter, which is a drop-in replacement for Black.
+# No extra configuration is needed for basic formatting.
+
+# Exclude files for formatting only
+exclude = []
+
+# Use single quotes for strings.
+quote-style = 'single'
+
+# Like Black, indent with spaces, rather than tabs.
+indent-style = 'space'
+
+# Like Black, respect magic trailing commas.
+skip-magic-trailing-comma = false
+
+# Like Black, automatically detect the appropriate line ending.
+line-ending = 'auto'
+
+# Enable auto-formatting of code examples in docstrings. Markdown,
+# reStructuredText code/literal blocks and doctests are all supported.
+#
+# This is currently disabled by default, but it is planned for this
+# to be opt-out in the future.
+docstring-code-format = true
+
+# Set the line length limit used when formatting code snippets in
+# docstrings.
+#
+# This only has an effect when the `docstring-code-format` setting is
+# enabled.
+docstring-code-line-length = 'dynamic'
+
+
+# -------------------------- ty --------------------------
+# Config file documentation at https://docs.astral.sh/ty/reference/configuration/

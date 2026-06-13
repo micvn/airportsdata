@@ -1,19 +1,18 @@
 """Tests."""
+
 import sys
 import warnings
+import zoneinfo
 from pathlib import Path
-
-import airportsdata
 
 import pytest
 
-try:  # required for < Python 3.9
-    import zoneinfo
-except ImportError:
-    import backports.zoneinfo as zoneinfo  # type: ignore[no-redef]
+sys.path.insert(1, str(Path(__file__).parent.parent))
+
+import airportsdata
 
 pylatest_only = pytest.mark.skipif(
-    sys.version_info < (3, 11),
+    sys.version_info < (3, 13),
     reason='Data quality and integrity is only checked once, with latest Python version',
 )
 
@@ -446,6 +445,120 @@ tz_deprecated = {
     'WET',
     'Zulu',
 }  # from https://www.php.net/timezones.others 2020-11-08; UTC kept in the list as it's non-geographical
+subdiv = {  # ISO 3166-2 subdivisions for certain countries https://en.wikipedia.org/wiki/ISO_3166-2
+    'CA': {
+        'Ontario',
+        'Quebec',
+        'Nova Scotia',
+        'New Brunswick',
+        'Manitoba',
+        'British Columbia',
+        'Prince Edward Island',
+        'Saskatchewan',
+        'Alberta',
+        'Newfoundland and Labrador',
+        'Northwest Territories',
+        'Yukon',
+        'Nunavut',
+    },
+    'IN': {
+        'Andhra Pradesh',
+        'Arunachal Pradesh',
+        'Assam',
+        'Bihar',
+        'Chhattisgarh',
+        'Goa',
+        'Gujarat',
+        'Haryana',
+        'Himachal Pradesh',
+        'Jharkhand',
+        'Karnataka',
+        'Kerala',
+        'Madhya Pradesh',
+        'Maharashtra',
+        'Manipur',
+        'Meghalaya',
+        'Mizoram',
+        'Nagaland',
+        'Odisha',
+        'Punjab',
+        'Rajasthan',
+        'Sikkim',
+        'Tamil Nadu',
+        'Telangana',
+        'Tripura',
+        'Uttar Pradesh',
+        'Uttarakhand',
+        'West Bengal',
+        'Andaman and Nicobar Islands',
+        'Chandigarh',
+        'Dadra and Nagar Haveli and Daman and Diu',
+        'Delhi',
+        'Jammu and Kashmir',
+        'Ladakh',
+        'Lakshadweep',
+        'Puducherry',
+    },
+    'US': {
+        'Alabama',
+        'Alaska',
+        'Arizona',
+        'Arkansas',
+        'California',
+        'Colorado',
+        'Connecticut',
+        'Delaware',
+        'Florida',
+        'Georgia',
+        'Hawaii',
+        'Idaho',
+        'Illinois',
+        'Indiana',
+        'Iowa',
+        'Kansas',
+        'Kentucky',
+        'Louisiana',
+        'Maine',
+        'Maryland',
+        'Massachusetts',
+        'Michigan',
+        'Minnesota',
+        'Mississippi',
+        'Missouri',
+        'Montana',
+        'Nebraska',
+        'Nevada',
+        'New Hampshire',
+        'New Jersey',
+        'New Mexico',
+        'New York',
+        'North Carolina',
+        'North Dakota',
+        'Ohio',
+        'Oklahoma',
+        'Oregon',
+        'Pennsylvania',
+        'Rhode Island',
+        'South Carolina',
+        'South Dakota',
+        'Tennessee',
+        'Texas',
+        'Utah',
+        'Vermont',
+        'Virginia',
+        'Washington',
+        'West Virginia',
+        'Wisconsin',
+        'Wyoming',
+        'District of Columbia',
+        # 'American Samoa',  # using own ISO 3166-1 country code
+        # 'Guam',  # using own ISO 3166-1 country code
+        # 'Northern Mariana Islands',  # using own ISO 3166-1 country code
+        'Puerto Rico',  # also has own ISO 3166-1 country code
+        # 'United States Minor Outlying Islands',  # using own ISO 3166-1 country code
+        'Virgin Islands',  # also has own ISO 3166-1 country code
+    },
+}
 
 
 def test_loading() -> None:
@@ -455,47 +568,88 @@ def test_loading() -> None:
 
 @pylatest_only
 def test_data_quality() -> None:
-    """Test data quality. Fields are "icao","iata","name","city","subd","country","elevation","lat","lon","tz",
-    "lid"."""
-    for key, airport in airports_icao.items():
-        assert key == airport['icao']
-        assert key.isupper()
-        assert len(key) == 4
-        if key[0] != '_':
-            assert key.isalnum()
+    """Test data quality.
+
+    Fields are icao, iata, name, city, subd, country, elevation, lat, lon, tz, lid.
+    """
+    for icao, airport in airports_icao.items():
+        assert icao == airport['icao']
+        assert icao.isupper()
+        assert len(icao) == 4
+        if icao[0] != '_':
+            assert icao.isalnum()
         else:
-            assert key[1:].isalpha()
+            assert icao[1:].isalpha()
+        # ICAO airport codes do not begin with I, J, X, or Q.
+        # In Russia, the Latin letter X is used to designate government, military, and experimental aviation
+        # airfields in internal airfield codes similar in structure and purpose to ICAO codes but not used
+        # internationally.
+        # Codes beginning with I (Ixx and Ixxx) are often used for navigational aids such as radio beacons.
+        # The Q code is reserved for international radiocommunications and non-geographical special use.
+        if icao != airport['lid'] and airport['country'] != 'RU' and icao != 'XBRO':
+            assert icao[0] not in ('I', 'J', 'Q', 'X')
         if airport['iata']:
-            assert airport['iata'].isalpha() and airport['iata'].isupper() and len(airport['iata']) == 3
+            assert airport['iata'].isalpha()
+            assert airport['iata'].isupper()
+            assert len(airport['iata']) == 3
         assert isinstance(airport['name'], str)
         assert isinstance(airport['city'], str)
         assert isinstance(airport['subd'], str)
         assert isinstance(airport['country'], str)
-        assert airport['country'] in iso_3166_1
+        if airport['lat'] <= -60:  # Antarctica
+            assert airport['country'] == 'AQ'
+            assert airport['tz'].startswith('Antarctica/')
+        else:
+            assert airport['country'] in iso_3166_1
+        if airport['country'] in subdiv and airport['subd'] not in subdiv[airport['country']]:
+            print(airport)
+            assert airport['subd'] in subdiv[airport['country']]
         assert isinstance(airport['elevation'], float)
         assert isinstance(airport['lat'], float)
+        assert -90 <= airport['lat'] <= 90
         assert isinstance(airport['lon'], float)
+        assert -180 <= airport['lon'] <= 180
         if airport['tz'] in tz_deprecated:
             warnings.warn(
                 DeprecationWarning(
-                    f'"{key}": tz "{airport["tz"]}" is deprecated; replace with correct one\n'
-                    f'(see https://github.com/eggert/tz/blob/master/backward)'
-                )
+                    f'"{icao}": tz "{airport["tz"]}" is deprecated; replace with correct one\n'
+                    f'(see https://github.com/eggert/tz/blob/master/backward)',
+                ),
+                stacklevel=1,
             )
         assert airport['tz'] in tz_available
         if airport['lid']:
-            assert len(airport['lid']) in {3, 4}
-            assert airport['lid'].isupper()
-            assert airport['lid'].isalnum()
-            if len(airport['lid']) == 4:
+            assert len(airport['lid']) in {3, 4, 7}  # 7 is ICAO
+            if len(airport['lid']) == 7:
+                assert airport['lid'][:2].isalpha()
+                assert airport['lid'][2] == '-'
+                assert airport['lid'][3:].isdigit()
+            elif len(airport['lid']) == 4:
                 assert not airport['lid'].isalpha()
+                assert airport['lid'].isupper()
+                assert airport['lid'].isalnum()
+            else:
+                assert airport['lid'].isupper()
+                assert airport['lid'].isalnum()
 
 
 @pylatest_only
 def test_load_integrity() -> None:
     """Test that there are no ICAO code duplicates in the CSV file."""
-    csv_len = bytearray(Path(__file__).parent.parent.joinpath('airportsdata', 'airports.csv').read_bytes()).count(b'\n')
-    assert csv_len - 1 == len(airports_icao)  # 1 is header line
+    csv_len = len(Path(__file__).parent.parent.joinpath('airportsdata', 'airports.csv').read_text().splitlines())
+    # csv_len = (
+    #     bytearray(Path(__file__).parent.parent.joinpath('airportsdata', 'airports.csv').read_bytes()).count(b'\n')
+    # )
+    if csv_len - 1 != len(airports_icao):  # 1 is header line
+        csv = Path(__file__).parent.parent.joinpath('airportsdata', 'airports.csv').read_text()
+        icao = set()
+        icao_dupes = []
+        for line in csv.splitlines()[1:]:
+            if line.split(',')[0] in icao:
+                icao_dupes.append(line.split(',')[0])
+            else:
+                icao.add(line.split(',')[0])
+        assert icao_dupes == []  # show duplicate(s)
 
 
 @pylatest_only
@@ -503,7 +657,7 @@ def test_iata_integrity() -> None:
     """Test that there are no IATA code duplicates and that the load function works correctly."""
     iata = [airport['iata'] for airport in airports_icao.values() if airport['iata']]
     if len(set(iata)) != len(iata):
-        assert set([x for x in iata if iata.count(x) > 1]) == set()  # show duplicate(s)
+        assert {x for x in iata if iata.count(x) > 1} == set()  # show duplicate(s)
     assert list(airportsdata.load('IATA').keys()) == iata  # items returned are identical to those we just built
 
 
@@ -512,7 +666,7 @@ def test_lid_integrity() -> None:
     """Test that there are no LID duplicates and that the load function works correctly."""
     lid = [airport['lid'] for airport in airports_icao.values() if airport['lid']]
     if len(set(lid)) != len(lid):
-        assert set([x for x in lid if lid.count(x) > 1]) == set()  # show duplicate(s)
+        assert {x for x in lid if lid.count(x) > 1} == set()  # show duplicate(s)
     assert list(airportsdata.load('LID').keys()) == lid  # items returned are identical to those we just built
 
 
@@ -544,7 +698,11 @@ def test_iata_macs() -> None:
 @pylatest_only
 def test_wrong_key() -> None:
     """Test that you receive an error when using the wrong key."""
-    with pytest.raises(ValueError) as e:
-        # noinspection PyTypeChecker
+    with pytest.raises(ValueError, match='code_type must be one of ICAO, IATA or LID; received wrong_key'):
         airportsdata.load('wrong_key')  # type: ignore[arg-type]
-    assert e.value.args[0] == 'code_type must be one of ICAO, IATA or LID; received wrong_key'
+
+
+@pylatest_only
+def test_lid_loading() -> None:
+    """Test retrieval by LID."""
+    assert airportsdata.load('LID')['AK03'] == airports_icao['PAWT']

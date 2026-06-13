@@ -11,7 +11,7 @@
 # NOTE: in this package implementation, tox runs 'pre-commit run -a'
 # To manually run without committing > pre-commit run --all-files
 
-minimum_pre_commit_version: 3.6.0
+minimum_pre_commit_version: 4.5.1 # based on what's available at https://pre-commit.ci/
 
 # Force all unspecified python hooks to run python3
 default_language_version:
@@ -20,7 +20,7 @@ default_language_version:
 # A list of repository mappings.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v6.0.0
     hooks:
       # see https://github.com/pre-commit/pre-commit-hooks
 #      - id: check-added-large-files
@@ -35,6 +35,8 @@ repos:
 #        description: Checks for a common error of placing code before the docstring.
       - id: check-executables-have-shebangs
         description: Checks that non-binary executables have a proper shebang.
+      - id: check-illegal-windows-names
+        description: Check for files that cannot be created on Windows.
       - id: check-json
         description: Attempts to load all json files to verify syntax.
       - id: check-merge-conflict
@@ -70,9 +72,6 @@ repos:
 #        description: Sort the lines in specified files (defaults to alphabetical)
       - id: fix-byte-order-marker
         description: removes UTF-8 byte order marker
-      - id: fix-encoding-pragma
-        args: [--remove]
-        description: "Remove # -*- coding: utf-8 -*- from the top of python files"
 #      - id: forbid-new-submodules
 #        description: Prevent addition of new git submodules
       - id: forbid-submodules
@@ -111,44 +110,70 @@ repos:
         description: A quick check for the deprecated .warn() method of python loggers
       - id: python-use-type-annotations
         description: Enforce that python3.6+ type annotations are used instead of type comments
-#      - id: rst-backticks
-#        description: Detect common mistake of using single backticks when writing rst
-#      - id: rst-directive-colons
-#        description: Detect mistake of rst directive not ending with double colon
-#      - id: rst-inline-touching-normal
-#        description: Detect mistake of inline code touching normal text in rst
+      - id: rst-backticks
+        description: Detect common mistake of using single backticks when writing rst
+      - id: rst-directive-colons
+        description: Detect mistake of rst directive not ending with double colon
+      - id: rst-inline-touching-normal
+        description: Detect mistake of inline code touching normal text in rst
       - id: text-unicode-replacement-char
         description: Forbid files which have a UTF-8 Unicode replacement character
 
+  - repo: https://github.com/rstcheck/rstcheck
+    rev: v6.2.5
+    hooks:
+      - id: rstcheck
+        description: Check syntax of reStructuredText and code blocks nested within it
+        args: ['--ignore-languages', 'bash']  # for windows
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: detect hardcoded secrets (gitleaks)
+
   - repo: local
     hooks:
-      - id: black  # https://github.com/python/black
-        name: Uncompromising code formatting (black)
-        entry: black
-        additional_dependencies: [black]
+      - id: ruff-check # https://github.com/astral-sh/ruff-pre-commit/blob/main/.pre-commit-hooks.yaml
+        name: lint Python code (ruff check)
+        entry: ruff check --fix --force-exclude
         language: python
-        types: [python]
-      - id: flake8
-        name: Check for errors, style, [and over-complexity] (flake8)
-        description: Code linter
-        entry: flake8  # https://gitlab.com/pycqa/flake8
-        additional_dependencies: [flake8]
-        language: python
-        types: [python]
+        types_or: [python, pyi, jupyter]
         require_serial: true
-        args: [--max-line-length, '120']
-      - id: mypy  # https://github.com/python/mypy
-        name: Static typing for Python (mypy)
-        entry: mypy
-        additional_dependencies: [mypy, pytest, types-backports]
+        additional_dependencies: [ruff]
+      - id: ruff-format  # https://github.com/astral-sh/ruff-pre-commit/blob/main/.pre-commit-hooks.yaml
+        name: format Python code (ruff format)
+        entry: ruff format --force-exclude
         language: python
-        types: [python]
-        args: [--show-error-codes]
+        pass_filenames: false
+        types_or: [python, pyi, jupyter]
+        require_serial: true
+        additional_dependencies: [ruff]
+      - id: ty
+        name: check Python static typing (ty)
+        entry: ty
+        args: ['check']
+        language: python
+        pass_filenames: true
+        types_or: [python, pyi, jupyter]
+        require_serial: true
+        additional_dependencies: [ty]
+      - id: sort_and_fix
+        name: Sort database and fix data precision
+        entry: python utils/sort_and_fix.py
+        language: system
+        pass_filenames: false
+      - id: update_readme_counts
+        name: Update database counts in README.rst
+        entry: python utils/update_readme_counts.py
+        language: system
+        pass_filenames: false
+
 # Not using the below as it removes remarks
 #      - id: tox-ini-fmt  # https://github.com/tox-dev/tox-ini-fmt
 #        name: Apply a consistent format to tox.ini files (tox-ini-fmt)
 #        entry: tox-ini-fmt
-#        additional_dependencies: [tox-ini-fmt]
+#        # additional_dependencies: [tox-ini-fmt]
 #        language: python
 #        files: tox.ini
 #        types: [ini]
@@ -188,11 +213,3 @@ repos:
 #        files: ^docs
 #        types: [file]
 #        pass_filenames: false
-
-  - repo: local
-    hooks:
-      - id: update_readme_counts
-        name: Update database counts in README.rst
-        entry: python update_readme_counts.py
-        language: system
-        pass_filenames: false
